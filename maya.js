@@ -44,9 +44,6 @@ function switchTab(name, el) {
   document.getElementById('panel-' + name).classList.add('active');
 }
 
-/* =====================================================================
-   🌌 60FPS 3D SIRI / INSTAGRAM LIQUID PLASMA & PARTICLE ENGINE
-   ===================================================================== */
 function initPlasmaSphere() {
   const canvas = document.getElementById('mayaCanvas');
   if (!canvas) return;
@@ -260,3 +257,5 @@ async function handleInput(fromVoiceCall = false) {
   if (lower.includes('design a website') || lower.includes('build a website')) {
     switchTab('web', document.querySelectorAll('.tab')[1]);
     speakMaya("Designing your website live now.", false);
+    const html = await askGemini(`Create a stunning single-file responsive dark-mode HTML/CSS/JS website for: "${promptText}". Return ONLY raw HTML starting with <!DOCTYPE html> and no markdown fences.`);
+    lastGeneratedHTML = html.replace(/```html|```/g, '').trim();

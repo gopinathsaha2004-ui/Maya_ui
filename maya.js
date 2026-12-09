@@ -78,22 +78,19 @@ function initPlasmaSphere() {
   function render() {
     ctx.clearRect(0, 0, 340, 340);
 
-    // Calculate energy surge from mic or Maya speaking
-    let energy = 0.25;
-    if (liveCallActive) energy = 0.65 + audioLevel * 1.8;
-    if (isSpeaking) energy = 0.8 + Math.sin(phase * 4) * 0.35;
+    let energy = 0.35;
+    if (liveCallActive) energy = 0.7 + audioLevel * 1.8;
+    if (isSpeaking) energy = 0.85 + Math.sin(phase * 4) * 0.35;
 
-    // 1. Deep Core Ambient Glow
     const coreGrad = ctx.createRadialGradient(cx, cy, 10, cx, cy, 95 + energy * 25);
-    coreGrad.addColorStop(0, 'rgba(255, 0, 105, 0.45)');
-    coreGrad.addColorStop(0.5, 'rgba(112, 0, 255, 0.2)');
+    coreGrad.addColorStop(0, 'rgba(255, 0, 105, 0.5)');
+    coreGrad.addColorStop(0.5, 'rgba(112, 0, 255, 0.25)');
     coreGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
     ctx.fillStyle = coreGrad;
     ctx.beginPath();
     ctx.arc(cx, cy, 120, 0, Math.PI * 2);
     ctx.fill();
 
-    // 2. Additive Light Blending for Neon Plasma Ribbons
     ctx.globalCompositeOperation = 'lighter';
 
     ribbons.forEach((r) => {
@@ -110,13 +107,12 @@ function initPlasmaSphere() {
       }
       ctx.closePath();
       ctx.strokeStyle = r.color;
-      ctx.lineWidth = 2.6;
+      ctx.lineWidth = 2.8;
       ctx.shadowBlur = 18;
       ctx.shadowColor = r.color;
       ctx.stroke();
     });
 
-    // 3. Orbiting Starlight Particles
     particles.forEach(p => {
       p.angle += p.speed * (1 + energy * 1.5);
       const r = p.radius + Math.sin(phase * 2 + p.angle * 3) * (8 * energy);
@@ -262,3 +258,5 @@ async function handleInput(fromVoiceCall = false) {
   }
 
   if (lower.includes('design a website') || lower.includes('build a website')) {
+    switchTab('web', document.querySelectorAll('.tab')[1]);
+    speakMaya("Designing your website live now.", false);

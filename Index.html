@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="MAYA OS">
+  <link rel="stylesheet" href="./hud.css?v=1">
+  <title>MAYA OS</title>
+</head>
+<body>
+
+<header>
+  <div class="brand">MAYA OS</div>
+  <span class="badge" id="mayaState">MAYA: LIVE</span>
+  <button class="settings-btn" onclick="openSettings()">⚙️</button>
+</header>
+
+<div class="orb-stage">
+  <div class="orb-wrap" id="orb" onclick="toggleLiveCall()" ondblclick="toggleGhostMode()">
+    <div class="orb-core">
+      <div class="wave-bars"><span></span><span></span><span></span><span></span></div>
+      <div class="orb-label" id="orbText">LIVE CALL</div>
+      <div class="orb-sub" id="orbSub">Tap: Talk | 2x: Ghost</div>
+    </div>
+  </div>
+</div>
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('maya', this)">✨ Maya</div>
+  <div class="tab" onclick="switchTab('web', this)">🌐 Web Studio</div>
+  <div class="tab" onclick="switchTab('skills', this)">🧠 Skills</div>
+</div>
+
+<div class="workspace">
+  <div class="panel active" id="panel-maya">
+    <div class="msg maya"><span class="sender-tag">✨ MAYA</span>Cloud core online. Tap the glowing orb for an uninterrupted live call, attach any file with <b>📎</b>, or ask me to design a website.</div>
+  </div>
+
+  <div class="panel" id="panel-web">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <span style="font-size:12px; color:var(--muted);">Live Website Canvas</span>
+      <button onclick="copyWebsiteCode()" style="padding:6px 12px; border-radius:10px; border:none; background:var(--ig-grad); color:#fff; font-size:12px; font-weight:600;">Copy HTML</button>
+    </div>
+    <iframe id="webFrame" srcdoc="<body style='background:#030306;color:#fff;display:flex;align-items:center;justify-content:center;height:90vh;font-family:sans-serif;'><h3>Ask Maya to design any website...</h3></body>"></iframe>
+  </div>
+
+  <div class="panel" id="panel-skills">
+    <div style="font-size:12px; color:var(--muted);">Say: <b>"Maya learn skill [topic]"</b> to expand her brain.</div>
+    <div id="skillsList"></div>
+  </div>
+</div>
+
+<div id="filePreviewBar">
+  <span id="fileNameLabel">📎 File attached</span>
+  <button onclick="clearFile()" style="background:none;border:none;color:#ff4d6d;font-weight:bold;">✕</button>
+</div>
+
+<div class="dock">
+  <input type="file" id="fileInput" style="display:none" onchange="handleFileSelect(event)">
+  <button class="file-btn" onclick="document.getElementById('fileInput').click()">📎</button>
+  <input type="text" id="cmdInput" placeholder="Speak or type to Maya..." onkeypress="if(event.key==='Enter') handleInput(false)">
+  <button onclick="toggleLiveCall()">🎙️</button>
+  <button onclick="handleInput(false)">↑</button>
+</div>
+
+<div class="modal" id="keyModal">
+  <div class="modal-box">
+    <h3>Connect Maya Cloud Brain</h3>
+    <p style="font-size:12px; color:#aaa; margin-top:6px;">Paste your free API key from <b>https://google.com</b>.</p>
+    <input type="password" id="apiKeyInput" placeholder="Paste AIzaSy... key here">
+    <button onclick="saveKey()">Activate Maya</button>
+  </div>
+</div>
+
+<script src="./maya.js?v=1"></script>
+</body>
+</html>

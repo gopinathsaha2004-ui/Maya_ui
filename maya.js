@@ -6,15 +6,16 @@ let lastContext = 'Initial boot.';
 let attachedFile = null;
 let recognition = null;
 let liveCallActive = false;
-let audioCtx = null, analyser = null, micStream = null, animFrame = null;
+let isSpeaking = false;
+let audioCtx = null, analyser = null, micStream = null, audioLevel = 0;
 
-/* Extension Hook for Geeta Offline Core (Phase 2) */
 window.GEETA_BRIDGE = null;
 
 window.addEventListener('load', () => {
   if (!apiKey) document.getElementById('keyModal').classList.add('open');
   renderSkills();
   updateStatus();
+  initPlasmaSphere();
 });
 
 function updateStatus() {
@@ -28,12 +29,12 @@ function saveKey() {
   apiKey = document.getElementById('apiKeyInput').value.trim();
   localStorage.setItem('maya_api_key', apiKey);
   document.getElementById('keyModal').classList.remove('open');
-  speakMaya("Neural link active. Tap the orb for a live voice call.");
+  speakMaya("Neural core online. Tap the plasma sphere to start a live call.");
 }
 
 function toggleGhostMode() {
   document.body.classList.toggle('ghost-mode');
-  speakMaya(document.body.classList.contains('ghost-mode') ? 'Ghost mode active.' : 'Interface restored.');
+  speakMaya(document.body.classList.contains('ghost-mode') ? 'Ghost mode active.' : 'HUD restored.');
 }
 
 function switchTab(name, el) {
@@ -41,6 +42,100 @@ function switchTab(name, el) {
   document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
   el.classList.add('active');
   document.getElementById('panel-' + name).classList.add('active');
+}
+
+/* =====================================================================
+   🌌 60FPS 3D SIRI / INSTAGRAM LIQUID PLASMA & PARTICLE ENGINE
+   ===================================================================== */
+function initPlasmaSphere() {
+  const canvas = document.getElementById('mayaCanvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = 340 * dpr;
+  canvas.height = 340 * dpr;
+  ctx.scale(dpr, dpr);
+
+  const cx = 170, cy = 170;
+  let phase = 0;
+
+  const ribbons = [
+    { color: '#ff0069', speed: 0.025, amp: 14, freq: 3, offset: 0 },
+    { color: '#ff7a00', speed: -0.02, amp: 16, freq: 4, offset: 1.5 },
+    { color: '#00f0ff', speed: 0.03, amp: 12, freq: 5, offset: 3.1 },
+    { color: '#bc1888', speed: -0.018, amp: 18, freq: 2, offset: 4.4 },
+    { color: '#7000ff', speed: 0.022, amp: 15, freq: 3, offset: 5.5 }
+  ];
+
+  const particles = Array.from({ length: 42 }, () => ({
+    angle: Math.random() * Math.PI * 2,
+    radius: 52 + Math.random() * 48,
+    speed: (Math.random() - 0.5) * 0.025,
+    size: 1 + Math.random() * 2,
+    color: ['#ff0069', '#00f0ff', '#ff7a00', '#ffffff'][Math.floor(Math.random() * 4)]
+  }));
+
+  function render() {
+    ctx.clearRect(0, 0, 340, 340);
+
+    // Calculate energy surge from mic or Maya speaking
+    let energy = 0.25;
+    if (liveCallActive) energy = 0.65 + audioLevel * 1.8;
+    if (isSpeaking) energy = 0.8 + Math.sin(phase * 4) * 0.35;
+
+    // 1. Deep Core Ambient Glow
+    const coreGrad = ctx.createRadialGradient(cx, cy, 10, cx, cy, 95 + energy * 25);
+    coreGrad.addColorStop(0, 'rgba(255, 0, 105, 0.45)');
+    coreGrad.addColorStop(0.5, 'rgba(112, 0, 255, 0.2)');
+    coreGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = coreGrad;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 120, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 2. Additive Light Blending for Neon Plasma Ribbons
+    ctx.globalCompositeOperation = 'lighter';
+
+    ribbons.forEach((r) => {
+      ctx.beginPath();
+      const baseR = 64 + energy * 10;
+      for (let a = 0; a <= Math.PI * 2 + 0.1; a += 0.08) {
+        const wave = Math.sin(a * r.freq + phase * (r.speed * 45) + r.offset) * (r.amp * energy);
+        const wave2 = Math.cos(a * (r.freq + 1) - phase * 1.5) * (6 * energy);
+        const rad = baseR + wave + wave2;
+        const x = cx + Math.cos(a) * rad;
+        const y = cy + Math.sin(a) * rad;
+        if (a === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+      ctx.strokeStyle = r.color;
+      ctx.lineWidth = 2.6;
+      ctx.shadowBlur = 18;
+      ctx.shadowColor = r.color;
+      ctx.stroke();
+    });
+
+    // 3. Orbiting Starlight Particles
+    particles.forEach(p => {
+      p.angle += p.speed * (1 + energy * 1.5);
+      const r = p.radius + Math.sin(phase * 2 + p.angle * 3) * (8 * energy);
+      const px = cx + Math.cos(p.angle) * r;
+      const py = cy + Math.sin(p.angle) * r;
+      ctx.fillStyle = p.color;
+      ctx.shadowBlur = 10;
+      ctx.shadowColor = p.color;
+      ctx.beginPath();
+      ctx.arc(px, py, p.size, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.shadowBlur = 0;
+    phase += 0.03;
+    requestAnimationFrame(render);
+  }
+  render();
 }
 
 async function startAudioRipple() {
@@ -52,36 +147,33 @@ async function startAudioRipple() {
     analyser.fftSize = 64;
     src.connect(analyser);
     const data = new Uint8Array(analyser.frequencyBinCount);
-    const orb = document.getElementById('orb');
 
-    function pulse() {
-      if (!liveCallActive) return;
+    function sampleMic() {
+      if (!liveCallActive) { audioLevel = 0; return; }
       analyser.getByteFrequencyData(data);
       const avg = data.reduce((a, b) => a + b, 0) / data.length;
-      const scale = 1 + Math.min(avg / 140, 0.35);
-      orb.style.transform = `scale(${scale})`;
-      animFrame = requestAnimationFrame(pulse);
+      audioLevel = Math.min(avg / 110, 1.2);
+      requestAnimationFrame(sampleMic);
     }
-    pulse();
+    sampleMic();
   } catch (e) {}
 }
 
 function stopAudioRipple() {
-  cancelAnimationFrame(animFrame);
+  audioLevel = 0;
   if (micStream) micStream.getTracks().forEach(t => t.stop());
   if (audioCtx) audioCtx.close();
-  document.getElementById('orb').style.transform = 'scale(1)';
 }
 
 function toggleLiveCall() {
   if (liveCallActive) {
     liveCallActive = false;
+    isSpeaking = false;
     if (recognition) recognition.stop();
     window.speechSynthesis.cancel();
     stopAudioRipple();
-    document.getElementById('orb').classList.remove('listening');
-    document.getElementById('orbText').textContent = 'LIVE CALL';
-    document.getElementById('orbSub').textContent = 'Tap: Talk | 2x: Ghost';
+    document.getElementById('orbText').textContent = 'TAP TO TALK';
+    document.getElementById('orbSub').textContent = '2x Tap: Ghost Mode';
     return;
   }
   liveCallActive = true;
@@ -97,9 +189,8 @@ function listenCycle() {
   recognition = new SpeechRec();
   recognition.lang = 'en-IN';
   recognition.onstart = () => {
-    document.getElementById('orb').classList.add('listening');
     document.getElementById('orbText').textContent = 'LISTENING...';
-    document.getElementById('orbSub').textContent = 'Tap orb to hang up';
+    document.getElementById('orbSub').textContent = 'Tap sphere to end';
   };
   recognition.onresult = (e) => {
     document.getElementById('cmdInput').value = e.results[0][0].transcript;
@@ -115,10 +206,12 @@ function speakMaya(text, resumeCall = false) {
   utter.lang = 'en-US';
   utter.pitch = 1.1;
   utter.rate = 1.1;
+  isSpeaking = true;
   document.getElementById('orbText').textContent = 'MAYA SPEAKING';
   utter.onend = () => {
+    isSpeaking = false;
     if (resumeCall && liveCallActive) listenCycle();
-    else if (!liveCallActive) document.getElementById('orbText').textContent = 'LIVE CALL';
+    else if (!liveCallActive) document.getElementById('orbText').textContent = 'TAP TO TALK';
   };
   window.speechSynthesis.speak(utter);
 }
@@ -158,10 +251,7 @@ async function handleInput(fromVoiceCall = false) {
   addMessage(attachedFile ? `[📎 ${attachedFile.name}] ${promptText}` : promptText, 'user');
   const lower = promptText.toLowerCase();
 
-  if (lower.startsWith('geeta') && window.GEETA_BRIDGE) {
-    return window.GEETA_BRIDGE(promptText);
-  }
-
+  if (lower.startsWith('geeta') && window.GEETA_BRIDGE) return window.GEETA_BRIDGE(promptText);
   if (lower.includes('ghost mode')) { toggleGhostMode(); return; }
 
   if (lower.includes('can it be better') || lower.includes('make it better')) {
@@ -172,55 +262,3 @@ async function handleInput(fromVoiceCall = false) {
   }
 
   if (lower.includes('design a website') || lower.includes('build a website')) {
-    switchTab('web', document.querySelectorAll('.tab')[1]);
-    speakMaya("Designing your website live now.", false);
-    const html = await askGemini(`Create a stunning single-file responsive dark-mode HTML/CSS/JS website for: "${promptText}". Return ONLY raw HTML starting with <!DOCTYPE html> and no markdown fences.`);
-    lastGeneratedHTML = html.replace(/```html|```/g, '').trim();
-    document.getElementById('webFrame').srcdoc = lastGeneratedHTML;
-    lastContext = `Built website: ${promptText}`;
-    addMessage("🌐 Website rendered in <b>Web Studio</b>.", 'maya');
-    return speakMaya("Your website is live in Web Studio.", fromVoiceCall);
-  }
-
-  if (lower.includes('learn skill') || lower.includes('learn a new skill')) {
-    const topic = promptText.replace(/maya|learn a new skill|learn skill/gi, '').trim();
-    const rule = await askGemini(`Write a concise 2-sentence expert execution rule so an AI can perform this skill flawlessly: "${topic}".`);
-    skills.push({ name: topic.toUpperCase(), rule });
-    localStorage.setItem('maya_skills', JSON.stringify(skills));
-    renderSkills();
-    addMessage(`🧠 <b>New Skill Learned:</b> ${topic}<br><i>${rule}</i>`, 'maya');
-    return speakMaya(`New skill learned and saved: ${topic}`, fromVoiceCall);
-  }
-
-  const skillContext = skills.map(s => `- ${s.name}: ${s.rule}`).join('\n');
-  const fileToSend = attachedFile;
-  clearFile();
-
-  chatMemory.push(`User: ${promptText}`);
-  if (chatMemory.length > 6) chatMemory = chatMemory.slice(-6);
-
-  const reply = await askGemini(`You are Maya, a charismatic, hyper-capable J.A.R.V.I.S.-style AI co-pilot. Learned Skills:\n${skillContext}\nRecent chat:\n${chatMemory.join('\n')}\nRules: Keep spoken answers punchy, direct, and natural (2-4 sentences unless asked for deep detail). User: ${promptText}`, fileToSend);
-
-  chatMemory.push(`Maya: ${reply}`);
-  lastContext = reply;
-  addMessage(reply, 'maya');
-  speakMaya(reply, fromVoiceCall);
-}
-
-async function askGemini(prompt, fileObj = null) {
-  if (!apiKey) { openSettings(); return "Please paste your free Gemini API key in settings first."; }
-  try {
-    const parts = [{ text: prompt }];
-    if (fileObj) parts.push({ inline_data: { mime_type: fileObj.mimeType, data: fileObj.base64 } });
-    const res = await fetch(`https://googleapis.com{apiKey}`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contents: [{ parts }] })
-    });
-    const data = await res.json();
-    return data.candidates?.[0]?.content?.parts?.[0]?.text || "No response received.";
-  } catch (e) { return "Network connection interrupted."; }
-}
-
-function renderSkills() {
-  document.getElementById('skillsList').innerHTML = skills.map((s, i) => `
-    <div class="skill-card" style="margin-top:8px;">
-      <div><div style="font-size:13px;font-weight:700;color:#fff;">${s.name}</div><div style="font-size:11px;color:#aaa;margin-top:2px;">${s.rule}</div></div>
